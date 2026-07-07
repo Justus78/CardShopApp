@@ -12,7 +12,7 @@ const TradeStatusGroup = ({ status, trades, getProgressPercent }) => (
     </h3>
     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
       {trades.map((trade) => (
-        <TradeCard key={trade.id} trade={trade} getProgressPercent={getProgressPercent} />
+        <TradeCard key={trade.id} trade={trade} getProgressPercent={getProgressPercent} mode='admin' />
       ))}
     </div>
   </div>

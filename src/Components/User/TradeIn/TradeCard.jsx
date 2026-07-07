@@ -7,7 +7,7 @@ import { TradeInStatusLabels } from "../../../Context/Constants/TradeInStatusLab
 import { TradeInStatusTabColors } from "../../../Context/Constants/TradeInStatusTabColors";
 import Button from "../../Button";
 
-const TradeCard = ({ trade, getProgressPercent }) => {
+const TradeCard = ({ trade, getProgressPercent, mode = 'user' }) => {
   const navigate = useNavigate();
 
   return (
@@ -26,7 +26,10 @@ const TradeCard = ({ trade, getProgressPercent }) => {
           status={trade.status}
           percent={getProgressPercent(trade.status)}
         />
-        <Button onClickFunction={() => navigate(`/userViewTrade/${trade.id}`)}  type="review" text={"Review"}/>
+        <Button onClickFunction={mode === 'admin' ? 
+          () => navigate(`/admin/UpdateTrade/${trade.id}`)
+        :
+          () => navigate(`/userViewTrade/${trade.id}`)}  type="review" text={"Review"}/>
       </div>
     </div>
   );

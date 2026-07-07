@@ -10,7 +10,7 @@ const AdminDashboard = () => {
       {/* Dashboard start */}
       <div className="min-h-screen bg-gradient-to-b from-gray-900 via-black to-gray-950 text-white py-12 px-6">
         <h1 className="text-4xl font-extrabold mb-12 text-center text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-cyan-400 drop-shadow-lg">
-          ⚡ Admin Dashboard ⚡
+           Admin Dashboard 
         </h1>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
