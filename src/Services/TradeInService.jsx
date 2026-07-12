@@ -184,6 +184,15 @@ export const submitFinalOfferFromAdmin = async (id) => {
   });
   return handleResponse(res);
 }
+export const updateTradeStatus = async (id, status, adminNote = "") => {
+  const res = await fetch(`${ADMIN_API_URL}/trade-in/update-status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ Id: id, Status: status, AdminNote: adminNote }),
+    credentials: "include",
+  });
+  return handleResponse(res); // resolves to `true` on success
+};
 
 /* -------------------------------------------------------------------------- */
 /*                                  ESTIMATE                                  */

@@ -14,6 +14,10 @@ import TradeInItemListWithPreview from "../../../Components/User/TradeIn/TradeIn
 import { TradeInStatus } from "../../../Context/Constants/TradeInStatus";
 import { TradeInStatusLabels } from "../../../Context/Constants/TradeInStatusLabels";
 import { TradeInStatusColors } from "../../../Context/Constants/TradeInStatusColors";
+import LoadingOverlay from '../../../Components/LoadingSpinners/LoadingOverlay'
+import TradeCodeBadge from "../../../Components/User/TradeIn/TradeCodeBadge";
+import StatusPill from "../../../Components/User/TradeIn/StatusPill";
+import Button from "../../../Components/Button";
 
 export const UpdateTradeIn = () => {
   const { id } = useParams();
@@ -35,7 +39,6 @@ export const UpdateTradeIn = () => {
       }
     };
 
-
   // Fetch trade on load
   useEffect(() => {
     loadTrade();
@@ -49,6 +52,8 @@ export const UpdateTradeIn = () => {
     trade.items.forEach(i => {
       map[i.id] = i.finalUnitValue ?? "";
     });
+
+    console.log(trade)
 
     setFinalValues(map);
   }, [trade]);
@@ -80,7 +85,6 @@ export const UpdateTradeIn = () => {
   // Submit final offer
   const submitFinalOffer = async () => {
     try {
-      if(isOfferSent) return;
       setLoading(true);
       await submitFinalOfferFromAdmin(trade.id);
       loadTrade();
@@ -91,30 +95,32 @@ export const UpdateTradeIn = () => {
     }
   };
 
-  // Status helpers
-  const isOfferSent = trade?.status === TradeInStatus.OfferSent;
+  const canSubmitOffer =
+  trade?.status === TradeInStatus.Received ||
+  trade?.status === TradeInStatus.UnderReview;
+  
 
   const hasUnsetPrices =
     trade?.items?.some(i => i.finalUnitValue == null);
 
+  if (loading) return <LoadingOverlay />
+
   return (
     <>
       <Navbar />
-
       <div className="min-h-screen bg-gray-900 text-white pt-28">
         <div className="max-w-6xl mx-auto p-6">
           <TableHeader title="Trade In Review" />
-
-          {loading && <p>Loading...</p>}
           {error && <p className="text-red-500">{error}</p>}
 
           {trade && (
             <section className="mb-12">
-              <h2 className="text-2xl font-semibold neon-text mb-4">
-                Trade-In Details
-              </h2>
+              <div className="bg-white/5 backdrop-blur-sm border border-gray-800 border-t-2 mb-3 border-t-purple-600 rounded-xl p-6">
+                <div className="flex gap-4 mb-2">
+                    <TradeCodeBadge code={trade.tradeCode || "No Tradecode"} />
+                    <StatusPill status={trade.status} />
+                </div>
 
-              <div className="bg-gray-800 p-6 rounded-lg shadow-neon border-neon border-2 mb-6">
                 <p><strong>User:</strong> {trade.userEmail}</p>
                 <p><strong>ID:</strong> {trade.id}</p>
                 <p>
@@ -127,12 +133,13 @@ export const UpdateTradeIn = () => {
                   {TradeInStatusLabels[trade.status]}
                 </p>
               </div>
+              <div className="bg-white/5 backdrop-blur-sm border border-gray-800 border-t-2 border-t-purple-600 rounded-xl p-6">
 
               <TradeInItemListWithPreview
                 items={trade.items}
                 mode="admin"
                 finalValues={finalValues}
-                isLocked={isOfferSent}
+                isLocked={!canSubmitOffer}
                 onFinalValueChange={(itemId, value) =>
                   setFinalValues(prev => ({
                     ...prev,
@@ -142,17 +149,22 @@ export const UpdateTradeIn = () => {
                 onFinalValueBlur={handleFinalValueBlur}
               >
                 <button
-                  disabled={isOfferSent || hasUnsetPrices || loading}
+                  disabled={!canSubmitOffer || hasUnsetPrices || loading}
                   onClick={submitFinalOffer}
                   className={`px-6 py-3 font-bold rounded-lg neon-button
-                    ${isOfferSent
+                    ${!canSubmitOffer
                       ? "bg-gray-600 cursor-not-allowed"
                       : "bg-green-600"}
                     disabled:opacity-50`}
                 >
-                  {isOfferSent ? "Offer Already Sent" : "Submit Final Offer"}
+                  {!canSubmitOffer ? `Status is ${TradeInStatusLabels[trade?.status]}` : "Submit Final Offer"}
                 </button>
+                <Button 
+                  disabled={!canSubmitOffer || hasUnsetPrices || loading}
+                  onClickFunction={submitFinalOffer}
+                />
               </TradeInItemListWithPreview>
+              </div>
             </section>
           )}
         </div>

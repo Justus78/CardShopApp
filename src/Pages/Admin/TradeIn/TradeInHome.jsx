@@ -114,7 +114,7 @@ return(
                     {/* Trade cards grid */}
                     {Object.keys(groupedTrades).length > 0 ? (
                         Object.entries(groupedTrades).map(([status, trades]) => (
-                        <TradeStatusGroup key={status} status={status} trades={trades} getProgressPercent={getProgressPercent} />
+                        <TradeStatusGroup key={status} status={status} trades={trades} getProgressPercent={getProgressPercent} mode='admin' />
                         ))
                         ) : (
                         <p className="text-sm text-gray-600">You have no past trade-ins.</p>
