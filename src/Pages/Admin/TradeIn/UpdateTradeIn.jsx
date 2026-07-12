@@ -5,6 +5,7 @@ import {
   getTradeInByIdAdmin,
   submitFinalOfferFromAdmin,
   updateTradeInItemFinalValue,
+  updateTradeStatus,
 } from "../../../Services/TradeInService";
 
 import Navbar from "../../../Components/Admin/Navbar";
@@ -27,17 +28,23 @@ export const UpdateTradeIn = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-    const loadTrade = async () => {
-      try {
-        setLoading(true);
-        const res = await getTradeInByIdAdmin(id);
-        setTrade(res);
-      } catch (err) {
-        setError(err.message || "Failed to load trade.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Status update state
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [adminNote, setAdminNote] = useState("");
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusError, setStatusError] = useState("");
+
+  const loadTrade = async () => {
+    try {
+      setLoading(true);
+      const res = await getTradeInByIdAdmin(id);
+      setTrade(res);
+    } catch (err) {
+      setError(err.message || "Failed to load trade.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Fetch trade on load
   useEffect(() => {
@@ -53,9 +60,14 @@ export const UpdateTradeIn = () => {
       map[i.id] = i.finalUnitValue ?? "";
     });
 
-    console.log(trade)
-
     setFinalValues(map);
+  }, [trade]);
+
+  // Sync status dropdown to current trade status whenever trade reloads
+  useEffect(() => {
+    if (!trade) return;
+    setSelectedStatus(trade.status);
+    setAdminNote(""); // don't carry a stale note across reloads
   }, [trade]);
 
   // Save individual item final value
@@ -95,10 +107,26 @@ export const UpdateTradeIn = () => {
     }
   };
 
+  // Update trade status
+  const handleStatusUpdate = async () => {
+    const statusValue = Number(selectedStatus);
+    if (Number.isNaN(statusValue) || statusValue === trade.status) return;
+
+    setStatusError("");
+    try {
+      setStatusUpdating(true);
+      await updateTradeStatus(trade.id, statusValue, adminNote);
+      await loadTrade();
+    } catch (err) {
+      setStatusError(err.message || "Failed to update status.");
+    } finally {
+      setStatusUpdating(false);
+    }
+  };
+
   const canSubmitOffer =
-  trade?.status === TradeInStatus.Received ||
-  trade?.status === TradeInStatus.UnderReview;
-  
+    trade?.status === TradeInStatus.Received ||
+    trade?.status === TradeInStatus.UnderReview;
 
   const hasUnsetPrices =
     trade?.items?.some(i => i.finalUnitValue == null);
@@ -132,7 +160,51 @@ export const UpdateTradeIn = () => {
                   <strong>Status:</strong>{" "}
                   {TradeInStatusLabels[trade.status]}
                 </p>
+
+                {trade.adminNote && (
+                  <p className="text-gray-400 mt-2 text-sm">
+                    <strong>Admin Note:</strong> {trade.adminNote}
+                  </p>
+                )}
+
+                {/* Status update controls */}
+                <div className="mt-4 pt-4 border-t border-gray-800 space-y-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <select
+                      value={selectedStatus}
+                      onChange={(e) => setSelectedStatus(e.target.value)}
+                      disabled={statusUpdating}
+                      className="bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2"
+                    >
+                      {Object.entries(TradeInStatusLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      onClick={handleStatusUpdate}
+                      disabled={statusUpdating || Number(selectedStatus) === trade.status}
+                      className="px-4 py-2 font-bold rounded-lg neon-button bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {statusUpdating ? "Updating..." : "Update Status"}
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="Admin note (optional)"
+                    value={adminNote}
+                    onChange={(e) => setAdminNote(e.target.value)}
+                    disabled={statusUpdating}
+                    className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm"
+                  />
+
+                  {statusError && <p className="text-red-500">{statusError}</p>}
+                </div>
               </div>
+
               <div className="bg-white/5 backdrop-blur-sm border border-gray-800 border-t-2 border-t-purple-600 rounded-xl p-6">
 
               <TradeInItemListWithPreview
@@ -148,7 +220,7 @@ export const UpdateTradeIn = () => {
                 }
                 onFinalValueBlur={handleFinalValueBlur}
               >
-                <button
+                {/* <button
                   disabled={!canSubmitOffer || hasUnsetPrices || loading}
                   onClick={submitFinalOffer}
                   className={`px-6 py-3 font-bold rounded-lg neon-button
@@ -158,10 +230,12 @@ export const UpdateTradeIn = () => {
                     disabled:opacity-50`}
                 >
                   {!canSubmitOffer ? `Status is ${TradeInStatusLabels[trade?.status]}` : "Submit Final Offer"}
-                </button>
+                </button> */}
                 <Button 
-                  disabled={!canSubmitOffer || hasUnsetPrices || loading}
+                  buttonDisable={!canSubmitOffer || hasUnsetPrices || loading}
                   onClickFunction={submitFinalOffer}
+                  type="submit"
+                  text={"Submit Final Offer"}
                 />
               </TradeInItemListWithPreview>
               </div>
