@@ -183,13 +183,20 @@ export const UpdateTradeIn = () => {
                       ))}
                     </select>
 
-                    <button
+                    {/* <button
                       onClick={handleStatusUpdate}
                       disabled={statusUpdating || Number(selectedStatus) === trade.status}
                       className="px-4 py-2 font-bold rounded-lg neon-button bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {statusUpdating ? "Updating..." : "Update Status"}
-                    </button>
+                    </button> */}
+
+                    <Button
+                      onClickFunction={handleStatusUpdate}
+                      buttonDisable={statusUpdating || Number(selectedStatus) === trade.status}     
+                      text={'Change Status'}
+                      type="none"              
+                    />
                   </div>
 
                   <input

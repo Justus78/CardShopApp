@@ -8,10 +8,17 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Footer from "../../../Components/User/Footer";
 import LoadingOverlay from "../../../Components/LoadingSpinners/LoadingOverlay";
 
+const sortMap = {
+  relevant: { sortBy: undefined, ascending: true },
+  priceLowHigh: { sortBy: "price", ascending: true },
+  priceHighLow: { sortBy: "price", ascending: false },
+  nameAZ: { sortBy: "name", ascending: true },
+  nameZA: { sortBy: "name", ascending: false },
+};
+
 const ViewProducts = () => {
   // Products state
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -24,19 +31,31 @@ const ViewProducts = () => {
   // Contexts
   const { cart, addItem, updateItem, removeItem, clear } = useContext(CartContext);
   const { isAuthenticated } = useContext(DataContext);
-  console.log("on products: ", isAuthenticated)
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setFilter = searchParams.get("set"); // <-- get the set from URL
 
-  // Fetch all products on mount
+  // Fetch products from API whenever search/filter/sort changes
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const res = await getAllProducts();
-        setProducts(Array.isArray(res) ? res : []);
+        setError(null);
+
+        const { sortBy, ascending } = sortMap[sortOption] ?? {};
+
+        const query = {
+          searchTerm: searchTerm.trim() || undefined,
+          isFoil: foilOnly ? true : nonFoilOnly ? false : undefined,
+          sortBy,
+          ascending,
+          page: 1,
+          pageSize: 100, // covers current catalog size; replace with real pagination later
+        };
+
+        const res = await getAllProducts(query);
+        setProducts(Array.isArray(res) ? res : res?.items ?? []);
       } catch (err) {
         setError("Failed to load products");
       } finally {
@@ -44,38 +63,12 @@ const ViewProducts = () => {
       }
     };
     fetchProducts();
-  }, []);
+  }, [searchTerm, foilOnly, nonFoilOnly, sortOption]);
 
-  // Apply filters + sorting whenever dependencies change
-  useEffect(() => {
-    let filtered = products;
-
-    // Filter by set if query param exists
-    if (setFilter) {
-      filtered = filtered.filter((p) => p.setName === setFilter);
-    }
-
-    // Search filter
-    if (searchTerm.trim() !== "") {
-      filtered = filtered.filter((p) =>
-        p.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    // Foil/non-foil filters
-    if (foilOnly) filtered = filtered.filter((p) => p.isFoil === true);
-    else if (nonFoilOnly) filtered = filtered.filter((p) => p.isFoil === false);
-
-    // Sorting
-    if (sortOption === "priceLowHigh") filtered = [...filtered].sort((a, b) => a.price - b.price);
-    else if (sortOption === "priceHighLow") filtered = [...filtered].sort((a, b) => b.price - a.price);
-    else if (sortOption === "nameAZ") filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    else if (sortOption === "nameZA") filtered = [...filtered].sort((a, b) => b.name.localeCompare(a.name));
-    else if (sortOption === "stockHighLow") filtered = [...filtered].sort((a, b) => b.stockQuantity - a.stockQuantity);
-    else if (sortOption === "stockLowHigh") filtered = [...filtered].sort((a, b) => a.stockQuantity - b.stockQuantity);
-
-    setFilteredProducts(filtered);
-  }, [searchTerm, foilOnly, nonFoilOnly, sortOption, products, setFilter]);
+  // Apply set filter (client-side, since API doesn't support it yet)
+  const displayedProducts = setFilter
+    ? products.filter((p) => p.setName === setFilter)
+    : products;
 
   // Handlers for mutually exclusive checkboxes
   const handleFoilChange = (checked) => {
@@ -116,16 +109,12 @@ const ViewProducts = () => {
     updateItem({ ...item, quantity: newQuantity });
   };
 
-  if(loading) return (
-    <LoadingOverlay />
-  )
+  if (loading) return <LoadingOverlay />;
 
   return (
     <div>
       <Navbar />
-      {loading ? (
-        <p>Loading products...</p>
-      ) : error ? (
+      {error ? (
         <p className="text-red-500">{error}</p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 p-6 mt-40">
@@ -172,16 +161,14 @@ const ViewProducts = () => {
                 <option value="priceHighLow">Price: High to Low</option>
                 <option value="nameAZ">Name: A → Z</option>
                 <option value="nameZA">Name: Z → A</option>
-                <option value="stockHighLow">Stock: High to Low</option>
-                <option value="stockLowHigh">Stock: Low to High</option>
               </select>
             </div>
 
-            {filteredProducts.length === 0 ? (
-              <p>No products found.</p>
+            {displayedProducts.length === 0 ? (
+              <p className="text-gray-500">No products found.</p>
             ) : (
               <div className="flex flex-col gap-4">
-                {filteredProducts.map((product) => (
+                {displayedProducts.map((product) => (
                   <div
                     key={product.id}
                     className="flex flex-col sm:flex-row items-center sm:items-stretch bg-white shadow p-4 rounded-lg gap-4"
@@ -264,7 +251,6 @@ const ViewProducts = () => {
       )}
       <Footer />
     </div>
-
   );
 };
 
